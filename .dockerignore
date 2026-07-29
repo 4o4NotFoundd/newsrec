@@ -1,0 +1,13 @@
+venv/
+wheels/
+models/*.pkl
+data/*.db
+data/*.csv
+__pycache__/
+.git/
+.pytest_cache/
+.mypy_cache/
+.vscode/
+.idea/
+*.swp
+.DS_Store
