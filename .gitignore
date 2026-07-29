@@ -16,6 +16,9 @@ data/*.csv
 # 离线 wheels
 wheels/
 
+# 离线部署包（包含大体积镜像，不提交仓库）
+offline-package/
+
 # IDE
 .vscode/
 .idea/
