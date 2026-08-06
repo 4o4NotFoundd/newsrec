@@ -9,12 +9,16 @@ from flask import Flask, jsonify, request
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.config import DEFAULT_TOP_K, DEFAULT_RECENT_DAYS
-from src.recommend import load_artifacts, recommend
+from src.config import DEFAULT_TOP_K, DEFAULT_RECENT_DAYS, PRODUCT_DATABASE_URL, ACTION_DATABASE_URL
+from src.recommend import (
+    load_artifacts,
+    recommend,
+    batch_generate_recommendations,
+    load_behaviors,
+)
 
 app = Flask(__name__)
 
-# 启动时加载模型产物；若产物不存在，API 会提示先运行训练
 _artifacts = None
 
 
@@ -37,24 +41,29 @@ def health():
 
 @app.route("/recommend", methods=["POST"])
 def recommend_user():
-    """单用户推荐：body={"username": "user_001", "top_k": 10, "recent_days": 7}"""
+    """单用户推荐：body={"user_name": "user_001", "top_k": 10, "recent_days": 7}"""
     payload = request.get_json(force=True) or {}
-    username = payload.get("username", "")
+    user_name = payload.get("user_name", "")
     top_k = payload.get("top_k", DEFAULT_TOP_K)
     recent_days = payload.get("recent_days", DEFAULT_RECENT_DAYS)
-    if not username or not isinstance(username, str):
-        return jsonify({"error": "请提供 username 字符串"}), 400
+    save = payload.get("save", True)
+
+    if not user_name or not isinstance(user_name, str):
+        return jsonify({"error": "请提供 user_name 字符串"}), 400
 
     try:
         artifacts = _get_artifacts()
         recs = recommend(
-            username,
+            user_name=user_name,
             top_k=int(top_k),
             recent_days=int(recent_days),
             artifacts=artifacts,
+            product_url=PRODUCT_DATABASE_URL,
+            action_url=ACTION_DATABASE_URL,
+            save=save,
         )
         return jsonify({
-            "username": username,
+            "user_name": user_name,
             "top_k": top_k,
             "recent_days": recent_days,
             "recommendations": recs,
@@ -66,11 +75,13 @@ def recommend_user():
 
 @app.route("/recommend/batch", methods=["POST"])
 def recommend_batch():
-    """批量推荐：body={"users": ["user_001", ...], "top_k": 10, "recent_days": 7}"""
+    """批量推荐并写入 recommend 表：body={"users": ["user_001", ...], "top_k": 10, "recent_days": 7}"""
     payload = request.get_json(force=True) or {}
     users = payload.get("users", [])
     top_k = payload.get("top_k", DEFAULT_TOP_K)
     recent_days = payload.get("recent_days", DEFAULT_RECENT_DAYS)
+    clear_existing = payload.get("clear_existing", False)
+
     if not isinstance(users, list) or not users:
         return jsonify({"error": "请提供 users 数组"}), 400
 
@@ -79,12 +90,55 @@ def recommend_batch():
         results = {}
         for u in users:
             results[u] = recommend(
-                u,
+                user_name=u,
                 top_k=int(top_k),
                 recent_days=int(recent_days),
                 artifacts=artifacts,
+                product_url=PRODUCT_DATABASE_URL,
+                action_url=ACTION_DATABASE_URL,
+                save=True,
             )
-        return jsonify({"top_k": top_k, "recent_days": recent_days, "results": results})
+        return jsonify({
+            "top_k": top_k,
+            "recent_days": recent_days,
+            "results": results,
+            "clear_existing": clear_existing,
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/recommend/generate", methods=["POST"])
+def generate_all():
+    """为所有有行为的用户生成推荐并写入 recommend 表。"""
+    payload = request.get_json(force=True) or {}
+    top_k = payload.get("top_k", DEFAULT_TOP_K)
+    recent_days = payload.get("recent_days", DEFAULT_RECENT_DAYS)
+    clear_existing = payload.get("clear_existing", False)
+
+    try:
+        artifacts = _get_artifacts()
+        batch_generate_recommendations(
+            user_names=None,
+            top_k=int(top_k),
+            recent_days=int(recent_days),
+            artifacts=artifacts,
+            product_url=PRODUCT_DATABASE_URL,
+            action_url=ACTION_DATABASE_URL,
+            clear_existing=clear_existing,
+        )
+        return jsonify({"status": "success", "message": "推荐结果已写入 recommend 表"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/users", methods=["GET"])
+def list_users():
+    """列出行为表中有数据的用户。"""
+    try:
+        df = load_behaviors(ACTION_DATABASE_URL)
+        users = df["user_name"].unique().tolist() if not df.empty else []
+        return jsonify({"users": users, "count": len(users)})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

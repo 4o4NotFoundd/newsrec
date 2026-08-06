@@ -327,3 +327,33 @@ Content-Type: application/json
 4. 全部材料已就绪，离线服务器无需联网。
 
 如有问题，先运行 `bash scripts/check_env.sh`（pip 方式）或 `docker compose logs -f app`（Docker 方式）查看详细信息。
+
+
+
+
+
+
+两种部署方式
+方式一：Docker（推荐）
+把 offline-package/ 拷到离线服务器：
+
+cd offline-package
+docker load -i newsrec-latest.tar
+cd newsrec-src
+cp .env.production .env
+# 按需修改 .env
+docker compose up -d
+方式二：无 Docker，pip 离线安装
+cd offline-package/newsrec-src
+cp .env.production .env
+bash scripts/deploy_offline.sh
+两种方式都会自动建表、生成数据、训练模型、启动 API。
+
+验证
+启动后访问：
+
+curl -s http://127.0.0.1:5000/health
+curl -s -X POST http://127.0.0.1:5000/recommend \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"user_001","top_k":10}'
+详细步骤、PG 配置、故障排查见 offline-package/OFFLINE_DEPLOY.md。

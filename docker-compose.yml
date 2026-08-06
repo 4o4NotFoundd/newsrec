@@ -20,10 +20,11 @@ services:
       retries: 5
 
   app:
-    build: .
+    image: newsrec:latest
     container_name: newsrec_app
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/newsrec
+      PRODUCT_DATABASE_URL: postgresql://postgres:postgres@db:5432/newsrec_a
+      ACTION_DATABASE_URL: postgresql://postgres:postgres@db:5432/newsrec_b
       AUTO_INIT_DATA: "1"
     ports:
       - "5000:5000"

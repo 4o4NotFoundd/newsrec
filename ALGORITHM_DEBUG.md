@@ -14,17 +14,19 @@
 | [`src/recommend.py`](src/recommend.py) | **推荐算法核心**：新闻向量化、用户画像、相似度计算、冷启动兜底 |
 | [`src/train.py`](src/train.py) | 训练入口，调用 `recommend.train()` |
 | [`src/evaluate.py`](src/evaluate.py) | 推荐效果评估：HitRate@K、MRR@K、Coverage、Diversity |
-| [`src/generate_data.py`](src/generate_data.py) | 生成 1000 条合成行为数据 |
+| [`src/generate_data.py`](src/generate_data.py) | 生成合成产品/行为数据 |
 | [`src/api.py`](src/api.py) | Flask API 服务 |
 | [`src/config.py`](src/config.py) | 配置常量：权重、时间窗口、路径等 |
-| [`models/*.pkl`](models/) | 训练产物：vectorizer、news_vectors、popularity 等 |
+| [`src/database.py`](src/database.py) | 双库数据访问层 |
+| [`models/*.pkl`](models/) | 训练产物：vectorizer、news_vectors、news_meta、popularity |
 
 算法核心流程在 [`src/recommend.py`](src/recommend.py)：
 
-1. **新闻内容向量化**：用 `TfidfVectorizer(analyzer='char_wb', ngram_range=(2,4))` 把 `category + title` 转成向量
-2. **实时用户画像**：读取用户最近 N 天行为，按行为类型和停留时长加权，生成兴趣向量
-3. **相似推荐**：计算用户向量与候选新闻向量的余弦相似度
-4. **冷启动兜底**：新用户或数据不足时，用热门新闻补满推荐列表
+1. **新闻内容向量化**：从 product 表读取新闻，将 `dataName + meta(tag/target/equipment/area/keyword)` 用 `TfidfVectorizer(analyzer='char_wb')` 转为向量。
+2. **实时用户画像**：从 action 表读取用户最近 N 天行为，按行为权重和停留时长加权，生成兴趣向量。
+3. **相似推荐**：计算用户向量与候选新闻向量的余弦相似度。
+4. **结果写入**：推荐结果自动写入 B 库 recommend 表。
+5. **冷启动兜底**：新用户或数据不足时，用热门新闻补满推荐列表。
 
 ---
 
@@ -66,12 +68,26 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### 3.4 配置数据库（可选 SQLite 快速验证）
+
+```bash
+export PRODUCT_DATABASE_URL="sqlite:///./data/news_rec.db"
+export ACTION_DATABASE_URL="sqlite:///./data/news_rec.db"
+```
+
+生产环境使用 PostgreSQL：
+
+```bash
+export PRODUCT_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/newsrec_a"
+export ACTION_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/newsrec_b"
+```
+
 ---
 
 ## 四、标准调试流程
 
 ```bash
-# 1. 生成数据
+# 1. 生成合成数据
 python -m src.generate_data
 
 # 2. 训练模型
@@ -115,7 +131,7 @@ python -m src.evaluate
 
 | 指标 | 含义 |
 |------|------|
-| **HitRate@K** | 测试集中用户实际点击的新闻出现在 Top-K 推荐中的比例 |
+| **HitRate@K** | 测试集中用户实际交互的新闻出现在 Top-K 推荐中的比例 |
 | **MRR@K** | 命中位置的倒数排名均值，越接近 1 越好 |
 | **Coverage** | 推荐结果覆盖的候选新闻比例 |
 | **Diversity** | 推荐列表去重后的物品占比 |
@@ -134,7 +150,7 @@ ACTION_WEIGHT = {"浏览": 1.0, "下载": 2.0, "搜索": 0.6}
 
 调试方向：
 - 提高 `下载` 权重，看 HitRate 是否提升
-- 尝试 `{"浏览": 1.0, "下载": 3.0, "搜索": 0.8}`
+- 尝试 `{"浏览": 1.0, "下载": 3.0, "搜索": 0.8, "点击": 1.2}`
 - 给搜索更高权重，测试搜索行为对推荐的贡献
 
 ### 6.2 时间窗口
@@ -149,7 +165,6 @@ TRAIN_TEST_SPLIT_DAYS = 7  # 最近 7 天作为测试集
 调试方向：
 - 缩短到 3 天，看是否更关注近期兴趣
 - 延长到 14 天，看长期兴趣是否有帮助
-- 训练/测试划分比例也可以调整
 
 ### 6.3 TF-IDF 向量化参数
 
@@ -166,22 +181,18 @@ vectorizer = TfidfVectorizer(
 
 调试方向：
 - 试试 `ngram_range=(1, 4)` 或 `(2, 5)`
-- 加入 `stop_words` 过滤无意义词
-- 调整 `min_df`/`max_df` 过滤过低/过高频词
+- 调整 `min_df`/`max_df`
 
 ### 6.4 特征构造
 
-位置：[`src/recommend.py`](src/recommend.py) `_feature_text()`
+位置：[`src/recommend.py`](src/recommend.py) `_feature_text()` / `_meta_to_text()`
 
-```python
-def _feature_text(news_item):
-    return f"{news_item['category']} {news_item['title']}"
-```
+当前逻辑把 `dataName` 和 `meta` 中的 tag/target/equipment/area/keyword 拼接。
 
 调试方向：
-- 加入摘要：`f"{news_item['category']} {news_item['title']} {news_item['summary']}"`
-- 加入类目重复加权：`f"{news_item['category']} {news_item['category']} {news_item['title']}"`
-- 提取关键词加入特征
+- 只使用 meta 中的某些字段
+- 给类目或关键词更高权重
+- 加入 productTime 等时间特征
 
 ### 6.5 用户画像加权
 
@@ -198,11 +209,11 @@ weight = ACTION_WEIGHT.get(action, 0.5) * np.log1p(duration)
 **A. 加入时间衰减**
 
 ```python
-import numpy as np
 from datetime import datetime
+import numpy as np
 
 days_ago = (datetime.now() - row["start_time"]).days
-decay = np.exp(-days_ago / 7)  # 7 天衰减一半
+decay = np.exp(-days_ago / 7)
 weight = ACTION_WEIGHT.get(action, 0.5) * np.log1p(duration) * decay
 ```
 
@@ -212,47 +223,15 @@ weight = ACTION_WEIGHT.get(action, 0.5) * np.log1p(duration) * decay
 weight = ACTION_WEIGHT.get(action, 0.5) * np.sqrt(duration)
 ```
 
-**C. 区分正负反馈**
-
-- 停留时长 < 10 秒：可能是误点，权重降低
-- 停留时长 > 60 秒：真正感兴趣，权重提高
-
-### 6.6 相似度计算
-
-位置：[`src/recommend.py`](src/recommend.py) `recommend_for_user()`
-
-当前使用余弦相似度：
-
-```python
-scores = cosine_similarity(profile, news_vectors).flatten()
-```
-
-调试方向：
-- 对相似度分数做 softmax 变换
-- 引入多样性重排序
-- 对同一类目过多进行打散
-
-### 6.7 冷启动兜底
+### 6.6 冷启动兜底
 
 位置：[`src/recommend.py`](src/recommend.py) `compute_popularity()`
 
-当前逻辑：按浏览+下载次数排序热门新闻。
+当前逻辑：按浏览/点击/下载次数排序热门新闻。
 
 调试方向：
-- 按类目分别计算热门，冷启动时按用户注册偏好推荐
+- 按类目分别计算热门
 - 加入时间衰减，近期热门权重更高
-- 对新新闻给予一定曝光机会
-
-### 6.8 排除已交互
-
-位置：[`src/recommend.py`](src/recommend.py) `recommend_for_user()`
-
-当前逻辑：把已交互过的新闻分数设为 -1。
-
-调试方向：
-- 只排除最近 N 天交互过的新闻
-- 允许重复推荐高质量内容
-- 对下载过的内容永远排除
 
 ---
 
@@ -262,7 +241,7 @@ scores = cosine_similarity(profile, news_vectors).flatten()
 
 1. 修改 `src/config.py`：
    ```python
-   ACTION_WEIGHT = {"浏览": 1.0, "下载": 3.0, "搜索": 0.8}
+   ACTION_WEIGHT = {"浏览": 1.0, "下载": 3.0, "搜索": 0.8, "点击": 1.2}
    ```
 2. 运行：
    ```bash
@@ -276,19 +255,22 @@ scores = cosine_similarity(profile, news_vectors).flatten()
 1. 修改 `src/recommend.py` `build_user_profile()`：
    ```python
    from datetime import datetime
-   
+
    days_ago = (datetime.now() - row["start_time"]).days
    decay = np.exp(-days_ago / 7)
    weight = ACTION_WEIGHT.get(action, 0.5) * np.log1p(duration) * decay
    ```
-2. 运行训练和评估，对比指标
+2. 重新训练评估
 
 ### 实验 3：改进特征
 
-1. 修改 `_feature_text()`：
+1. 修改 `_feature_text()`，调整 meta 字段权重：
    ```python
-   def _feature_text(news_item):
-       return f"{news_item['category']} {news_item['title']} {news_item.get('summary', '')}"
+   def _feature_text(product_item: dict) -> str:
+       name = product_item.get("dataName", "")
+       meta_text = _meta_to_text(product_item.get("meta", {}))
+       # 重复 meta_text 以提高权重
+       return f"{name} {meta_text} {meta_text}"
    ```
 2. 重新训练评估
 
@@ -313,7 +295,7 @@ curl -s http://127.0.0.1:5000/health
 ```bash
 curl -s -X POST http://127.0.0.1:5000/recommend \
   -H 'Content-Type: application/json' \
-  -d '{"username":"user_001","top_k":10}'
+  -d '{"user_name":"user_001","top_k":10}'
 ```
 
 批量推荐：
@@ -324,13 +306,19 @@ curl -s -X POST http://127.0.0.1:5000/recommend/batch \
   -d '{"users":["user_001","user_002"],"top_k":5}'
 ```
 
+为所有用户生成推荐：
+
+```bash
+curl -s -X POST http://127.0.0.1:5000/recommend/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"top_k":10}'
+```
+
 ---
 
 ## 九、调试技巧
 
 ### 9.1 快速对比多个参数
-
-可以写一个简单的对比脚本：
 
 ```python
 from src.recommend import train
@@ -352,7 +340,7 @@ from src.recommend import load_behaviors, build_user_profile, load_artifacts
 artifacts = load_artifacts()
 behaviors = load_behaviors(username="user_001", recent_days=7)
 profile, seen = build_user_profile(
-    behaviors, artifacts["vectorizer"], artifacts["news_vectors"], artifacts["news_titles"]
+    behaviors, artifacts["vectorizer"], artifacts["news_vectors"], artifacts["news_meta"]
 )
 print("已交互新闻：", seen)
 print("用户画像维度：", profile.shape)
@@ -363,9 +351,8 @@ print("用户画像维度：", profile.shape)
 在 `src/recommend.py` 的 `recommend_for_user()` 中加日志：
 
 ```python
-print(f"用户 {username} 行为数：{len(user_behaviors)}")
-print(f"用户画像非零维度：{profile.nnz if profile is not None else 0}")
-print(f"Top-K 推荐：{[r['title'] for r in recs]}")
+print(f"用户 {user_name} 行为数：{len(user_behaviors)}")
+print(f"Top-K 推荐：{[r['dataName'] for r in recs]}")
 ```
 
 ---
@@ -382,13 +369,11 @@ print(f"Top-K 推荐：{[r['title'] for r in recs]}")
 - 检查训练/测试时间划分是否合理
 - 检查行为权重是否过于平均
 - 尝试加入时间衰减或改进特征
-- 增加候选新闻池多样性
 
 ### Q3：冷启动用户推荐质量差？
 
 - 优化 `compute_popularity()` 的热门计算逻辑
 - 按类目分别计算热门榜
-- 加入新闻时效性权重
 
 ---
 

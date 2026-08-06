@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 
 from src.config import (
-    DEFAULT_DATABASE_URL,
+    PRODUCT_DATABASE_URL,
+    ACTION_DATABASE_URL,
     TRAIN_TEST_SPLIT_DAYS,
     DEFAULT_TOP_K,
     DEFAULT_RECENT_DAYS,
@@ -23,29 +24,30 @@ from src.recommend import (
 
 
 def evaluate(
-    url: str = DEFAULT_DATABASE_URL,
+    product_url: str = PRODUCT_DATABASE_URL,
+    action_url: str = ACTION_DATABASE_URL,
     top_k: int = DEFAULT_TOP_K,
     split_days: int = TRAIN_TEST_SPLIT_DAYS,
     recent_days: int = DEFAULT_RECENT_DAYS,
     output: Path = MODEL_DIR / "evaluation_report.json",
 ):
-    behaviors = load_behaviors(url)
-    news_pool = load_news_pool()
+    behaviors = load_behaviors(action_url)
+    news_pool = load_news_pool(product_url)
 
     if behaviors.empty:
-        raise ValueError("数据库中没有行为数据，无法评估")
+        raise ValueError("行为数据库中没有数据，无法评估")
 
     cutoff = behaviors["start_time"].max() - timedelta(days=split_days)
     train_df = behaviors[behaviors["start_time"] < cutoff].copy()
     test_df = behaviors[
         (behaviors["start_time"] >= cutoff)
-        & (behaviors["action_type"].isin(["浏览", "下载"]))
+        & (behaviors["action_type"].isin(["浏览", "下载", "点击"]))
     ].copy()
 
     print(f"训练集 {len(train_df)} 条，测试集 {len(test_df)} 条， cutoff={cutoff}")
 
-    vectorizer, news_vectors, news_titles = build_news_vectors(news_pool)
-    popularity = compute_popularity(train_df, news_titles)
+    vectorizer, news_vectors, news_meta = build_news_vectors(news_pool)
+    popularity = compute_popularity(train_df, news_meta)
 
     hits = 0
     rr_sum = 0.0
@@ -54,11 +56,10 @@ def evaluate(
     total_recs = 0
 
     for _, row in test_df.iterrows():
-        user = row["username"]
-        target = row["element"]
-        # 评估时模拟实时推荐：用该用户在测试样本之前最近一段时间的行为
+        user = row["user_name"]
+        target = row["outer_text"]
         user_train = train_df[
-            (train_df["username"] == user)
+            (train_df["user_name"] == user)
             & (train_df["start_time"] >= cutoff - timedelta(days=recent_days))
         ].copy()
 
@@ -67,11 +68,11 @@ def evaluate(
             user_train,
             vectorizer,
             news_vectors,
-            news_titles,
+            news_meta,
             popularity,
             top_k=top_k,
         )
-        rec_titles = [r["title"] for r in recs]
+        rec_titles = [r["dataName"] for r in recs]
         total_recs += len(rec_titles)
         recommended_items.update(rec_titles)
 
@@ -99,7 +100,7 @@ def evaluate(
         "test_size": n,
         "hit_rate_at_k": round(hits / n, 4) if n else 0.0,
         "mrr_at_k": round(rr_sum / n, 4) if n else 0.0,
-        "coverage": round(len(recommended_items) / len(news_titles), 4),
+        "coverage": round(len(recommended_items) / len(news_meta), 4),
         "diversity": round(len(recommended_items) / total_recs, 4) if total_recs else 0.0,
         "per_user": {
             u: {

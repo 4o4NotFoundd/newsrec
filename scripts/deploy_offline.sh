@@ -23,18 +23,20 @@ if [ "${AUTO_INIT_DATA:-0}" = "1" ]; then
 import os
 from src.database import get_connection
 
-conn = get_connection()
-try:
-    cur = conn.cursor()
-    cur.execute("SELECT COUNT(*) FROM behaviors")
-    count = cur.fetchone()[0]
-    if count == 0:
-        print("数据库为空，自动生成行为数据...")
-        os.system("python -m src.generate_data")
-    else:
-        print(f"数据库已有 {count} 条行为记录，跳过自动生成")
-finally:
-    conn.close()
+action_url = os.environ.get("ACTION_DATABASE_URL", "")
+if action_url:
+    conn = get_connection(action_url)
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) FROM action")
+        count = cur.fetchone()[0]
+        if count == 0:
+            print("action 表为空，自动生成行为数据...")
+            os.system("python -m src.generate_data")
+        else:
+            print(f"action 表已有 {count} 条记录，跳过自动生成")
+    finally:
+        conn.close()
 PY
 fi
 

@@ -2,307 +2,91 @@
   "top_k": 10,
   "split_days": 7,
   "recent_days": 7,
-  "cutoff": "2026-07-10T17:39:15",
-  "train_size": 737,
-  "test_size": 223,
-  "hit_rate_at_k": 0.2152,
-  "mrr_at_k": 0.066,
-  "coverage": 0.97,
-  "diversity": 0.0435,
+  "cutoff": "2026-07-29T23:13:56",
+  "train_size": 775,
+  "test_size": 198,
+  "hit_rate_at_k": 0.0909,
+  "mrr_at_k": 0.0186,
+  "coverage": 0.1,
+  "diversity": 0.0051,
   "per_user": {
-    "user_045": {
-      "total": 4,
-      "hits": 1,
-      "hit_rate": 0.25,
-      "mrr": 0.0312
-    },
-    "user_031": {
-      "total": 4,
-      "hits": 3,
-      "hit_rate": 0.75,
-      "mrr": 0.075
-    },
-    "user_046": {
-      "total": 4,
-      "hits": 2,
-      "hit_rate": 0.5,
-      "mrr": 0.1333
-    },
-    "user_044": {
-      "total": 7,
-      "hits": 1,
-      "hit_rate": 0.1429,
-      "mrr": 0.0286
-    },
-    "user_048": {
-      "total": 6,
-      "hits": 1,
-      "hit_rate": 0.1667,
-      "mrr": 0.0556
-    },
-    "user_020": {
-      "total": 6,
-      "hits": 2,
-      "hit_rate": 0.3333,
-      "mrr": 0.0375
-    },
-    "user_004": {
-      "total": 4,
-      "hits": 1,
-      "hit_rate": 0.25,
-      "mrr": 0.05
-    },
-    "user_015": {
-      "total": 7,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_001": {
-      "total": 8,
-      "hits": 1,
-      "hit_rate": 0.125,
-      "mrr": 0.0139
-    },
-    "user_021": {
-      "total": 6,
-      "hits": 1,
-      "hit_rate": 0.1667,
-      "mrr": 0.0556
-    },
-    "user_043": {
-      "total": 5,
-      "hits": 1,
-      "hit_rate": 0.2,
-      "mrr": 0.0667
-    },
-    "user_027": {
-      "total": 3,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
     "user_013": {
-      "total": 4,
-      "hits": 1,
-      "hit_rate": 0.25,
-      "mrr": 0.0417
-    },
-    "user_024": {
-      "total": 7,
-      "hits": 2,
-      "hit_rate": 0.2857,
-      "mrr": 0.0762
-    },
-    "user_034": {
-      "total": 4,
-      "hits": 1,
-      "hit_rate": 0.25,
-      "mrr": 0.025
-    },
-    "user_030": {
-      "total": 5,
-      "hits": 1,
-      "hit_rate": 0.2,
-      "mrr": 0.0333
-    },
-    "user_012": {
-      "total": 6,
-      "hits": 1,
-      "hit_rate": 0.1667,
-      "mrr": 0.1667
-    },
-    "user_040": {
-      "total": 7,
-      "hits": 1,
-      "hit_rate": 0.1429,
-      "mrr": 0.0476
-    },
-    "user_036": {
-      "total": 3,
+      "total": 20,
       "hits": 0,
       "hit_rate": 0.0,
       "mrr": 0.0
-    },
-    "user_033": {
-      "total": 4,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_025": {
-      "total": 6,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_016": {
-      "total": 3,
-      "hits": 1,
-      "hit_rate": 0.3333,
-      "mrr": 0.3333
-    },
-    "user_029": {
-      "total": 4,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_041": {
-      "total": 6,
-      "hits": 1,
-      "hit_rate": 0.1667,
-      "mrr": 0.0167
-    },
-    "user_039": {
-      "total": 1,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_018": {
-      "total": 9,
-      "hits": 1,
-      "hit_rate": 0.1111,
-      "mrr": 0.0123
-    },
-    "user_009": {
-      "total": 7,
-      "hits": 2,
-      "hit_rate": 0.2857,
-      "mrr": 0.0536
-    },
-    "user_047": {
-      "total": 4,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_019": {
-      "total": 3,
-      "hits": 1,
-      "hit_rate": 0.3333,
-      "mrr": 0.0556
-    },
-    "user_026": {
-      "total": 6,
-      "hits": 3,
-      "hit_rate": 0.5,
-      "mrr": 0.2778
-    },
-    "user_005": {
-      "total": 2,
-      "hits": 2,
-      "hit_rate": 1.0,
-      "mrr": 0.625
-    },
-    "user_022": {
-      "total": 3,
-      "hits": 2,
-      "hit_rate": 0.6667,
-      "mrr": 0.0972
-    },
-    "user_032": {
-      "total": 7,
-      "hits": 3,
-      "hit_rate": 0.4286,
-      "mrr": 0.0541
-    },
-    "user_007": {
-      "total": 8,
-      "hits": 3,
-      "hit_rate": 0.375,
-      "mrr": 0.1845
-    },
-    "user_003": {
-      "total": 6,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_050": {
-      "total": 6,
-      "hits": 1,
-      "hit_rate": 0.1667,
-      "mrr": 0.0556
-    },
-    "user_028": {
-      "total": 3,
-      "hits": 1,
-      "hit_rate": 0.3333,
-      "mrr": 0.0476
-    },
-    "user_002": {
-      "total": 5,
-      "hits": 1,
-      "hit_rate": 0.2,
-      "mrr": 0.2
     },
     "user_008": {
-      "total": 1,
+      "total": 18,
+      "hits": 2,
+      "hit_rate": 0.1111,
+      "mrr": 0.0135
+    },
+    "user_048": {
+      "total": 11,
       "hits": 1,
-      "hit_rate": 1.0,
-      "mrr": 0.5
+      "hit_rate": 0.0909,
+      "mrr": 0.0152
     },
-    "user_014": {
-      "total": 1,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_042": {
-      "total": 1,
+    "user_027": {
+      "total": 19,
       "hits": 1,
-      "hit_rate": 1.0,
-      "mrr": 0.1429
+      "hit_rate": 0.0526,
+      "mrr": 0.0058
     },
-    "user_023": {
-      "total": 3,
+    "user_017": {
+      "total": 11,
       "hits": 0,
       "hit_rate": 0.0,
       "mrr": 0.0
     },
     "user_010": {
-      "total": 2,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
+      "total": 17,
+      "hits": 3,
+      "hit_rate": 0.1765,
+      "mrr": 0.0343
     },
-    "user_011": {
-      "total": 3,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_049": {
-      "total": 5,
+    "user_021": {
+      "total": 16,
       "hits": 1,
-      "hit_rate": 0.2,
-      "mrr": 0.0222
+      "hit_rate": 0.0625,
+      "mrr": 0.0104
     },
-    "user_006": {
-      "total": 3,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_037": {
-      "total": 3,
-      "hits": 0,
-      "hit_rate": 0.0,
-      "mrr": 0.0
-    },
-    "user_017": {
-      "total": 4,
-      "hits": 1,
+    "user_014": {
+      "total": 12,
+      "hits": 3,
       "hit_rate": 0.25,
-      "mrr": 0.0833
+      "mrr": 0.0347
+    },
+    "user_036": {
+      "total": 14,
+      "hits": 2,
+      "hit_rate": 0.1429,
+      "mrr": 0.0437
+    },
+    "user_005": {
+      "total": 17,
+      "hits": 1,
+      "hit_rate": 0.0588,
+      "mrr": 0.0098
     },
     "user_035": {
-      "total": 4,
+      "total": 14,
+      "hits": 3,
+      "hit_rate": 0.2143,
+      "mrr": 0.0794
+    },
+    "user_038": {
+      "total": 15,
       "hits": 1,
-      "hit_rate": 0.25,
-      "mrr": 0.0833
+      "hit_rate": 0.0667,
+      "mrr": 0.0067
+    },
+    "user_018": {
+      "total": 14,
+      "hits": 0,
+      "hit_rate": 0.0,
+      "mrr": 0.0
     }
   }
 }
